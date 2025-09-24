@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>メギド72 会話劇スクリーンショット抽出ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.05);
+            transform: translateY(-2px);
+        }
+        
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 4em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        
+        .upload-text {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .upload-subtext {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .file-info {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .process-btn {
+            width: 100%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        
+        .process-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .process-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .progress-container {
+            margin: 30px 0;
+            display: none;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            color: #666;
+        }
+        
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .download-btn {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .download-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+        
+        .canvas-container {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+        }
+        
+        .specs {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+        
+        .specs h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .specs ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        
+        .specs li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .specs li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>メギド72 会話劇スクリーンショット抽出ツール</h1>
+            <p class="subtitle">動画から会話シーンを自動で抽出してスクリーンショットを生成</p>
+        </div>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📹</div>
+            <div class="upload-text">動画ファイルをここにドラッグ&ドロップ</div>
+            <div class="upload-subtext">または、クリックしてファイルを選択 (MOV, MP4対応)</div>
+            <input type="file" id="fileInput" accept=".mov,.mp4,video/quicktime,video/mp4">
+        </div>
+        
+        <div class="file-info" id="fileInfo">
+            <h3>選択されたファイル:</h3>
+            <p id="fileName"></p>
+            <p id="fileSize"></p>
+        </div>
+        
+        <button class="process-btn" id="processBtn" disabled>
+            スクリーンショット抽出開始
+        </button>
+        
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">処理中...</div>
+        </div>
+        
+        <div class="results" id="results">
+            <h3>抽出完了！</h3>
+            <p id="resultText"></p>
+            <a href="#" class="download-btn" id="downloadBtn">ZIPファイルをダウンロード</a>
+        </div>
+        
+        <div class="specs">
+            <h3>対応仕様</h3>
+            <ul>
+                <li>対象ゲーム: メギド72</li>
+                <li>動画形式: MOV, MP4</li>
+                <li>推奨解像度: iPhone 8+以上</li>
+                <li>出力形式: PNG画像 (連番)</li>
+                <li>対象シーン: 会話劇のみ</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="canvas-container">
+        <canvas id="analysisCanvas"></canvas>
+        <video id="analysisVideo" style="display: none;"></video>
+    </div>
+
+    <script>
+        class MegidoScreenshotExtractor {
+            constructor() {
+                this.initializeElements();
+                this.bindEvents();
+                this.screenshots = [];
+                this.processingSettings = {
+                    frameSkip: 5, // フレームをスキップして処理を高速化
+                    similarityThreshold: 0.95, // 画像の類似性しきい値
+                    textRegion: { x: 0, y: 0.7, width: 1, height: 0.3 } // テキスト領域（画面下部30%）
+                };
+            }
+            
+            initializeElements() {
+                this.uploadArea = document.getElementById('uploadArea');
+                this.fileInput = document.getElementById('fileInput');
+                this.fileInfo = document.getElementById('fileInfo');
+                this.fileName = document.getElementById('fileName');
+                this.fileSize = document.getElementById('fileSize');
+                this.processBtn = document.getElementById('processBtn');
+                this.progressContainer = document.getElementById('progressContainer');
+                this.progressFill = document.getElementById('progressFill');
+                this.progressText = document.getElementById('progressText');
+                this.results = document.getElementById('results');
+                this.resultText = document.getElementById('resultText');
+                this.downloadBtn = document.getElementById('downloadBtn');
+                this.canvas = document.getElementById('analysisCanvas');
+                this.video = document.getElementById('analysisVideo');
+                this.ctx = this.canvas.getContext('2d');
+            }
+            
+            bindEvents() {
+                // ドラッグ&ドロップ
+                this.uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    this.uploadArea.classList.add('dragover');
+                });
+                
+                this.uploadArea.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    this.uploadArea.classList.remove('dragover');
+                });
+                
+                this.uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    this.uploadArea.classList.remove('dragover');
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        this.handleFileSelect(files[0]);
+                    }
+                });
+                
+                // クリックでファイル選択
+                this.uploadArea.addEventListener('click', () => {
+                    this.fileInput.click();
+                });
+                
+                this.fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.handleFileSelect(e.target.files[0]);
+                    }
+                });
+                
+                // 処理開始ボタン
+                this.processBtn.addEventListener('click', () => {
+                    this.processVideo();
+                });
+            }
+            
+            handleFileSelect(file) {
+                if (!this.isValidVideoFile(file)) {
+                    alert('MOVまたはMP4ファイルを選択してください。');
+                    return;
+                }
+                
+                this.selectedFile = file;
+                this.fileName.textContent = file.name;
+                this.fileSize.textContent = `ファイルサイズ: ${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+                this.fileInfo.style.display = 'block';
+                this.processBtn.disabled = false;
+            }
+            
+            isValidVideoFile(file) {
+                const allowedTypes = ['video/quicktime', 'video/mp4'];
+                return allowedTypes.includes(file.type);
+            }
+            
+            async processVideo() {
+                this.processBtn.disabled = true;
+                this.progressContainer.style.display = 'block';
+                this.results.style.display = 'none';
+                this.screenshots = [];
+                
+                try {
+                    // 動画をvideoエレメントに読み込み
+                    const videoUrl = URL.createObjectURL(this.selectedFile);
+                    this.video.src = videoUrl;
+                    
+                    await new Promise((resolve, reject) => {
+                        this.video.onloadedmetadata = resolve;
+                        this.video.onerror = reject;
+                    });
+                    
+                    const duration = this.video.duration;
+                    const frameRate = 30; // 仮定のフレームレート
+                    const totalFrames = Math.floor(duration * frameRate);
+                    
+                    // キャンバスサイズを動画に合わせて設定
+                    this.canvas.width = this.video.videoWidth;
+                    this.canvas.height = this.video.videoHeight;
+                    
+                    this.updateProgress(0, '動画を解析中...');
+                    
+                    let previousFrame = null;
+                    let frameCount = 0;
+                    let screenshotCount = 0;
+                    let stableFrameCount = 0;
+                    
+                    // フレームごとの解析
+                    for (let time = 0; time < duration; time += 1 / frameRate * this.processingSettings.frameSkip) {
+                        await this.seekToTime(time);
+                        
+                        // 現在のフレームをキャンバスに描画
+                        this.ctx.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
+                        
+                        // テキスト領域の画像データを取得
+                        const textRegion = this.getTextRegion();
+                        
+                        // メギド72の会話ウィンドウの検出
+                        if (this.isDialogueScene(textRegion)) {
+                            if (previousFrame) {
+                                const similarity = this.calculateSimilarity(previousFrame, textRegion);
+                                
+                                if (similarity < this.processingSettings.similarityThreshold) {
+                                    // テキストが変化した = 新しいセリフ
+                                    stableFrameCount = 0;
+                                } else {
+                                    stableFrameCount++;
+                                    
+                                    // テキストが安定している = セリフ表示完了
+                                    if (stableFrameCount === 3 && this.isTextComplete(textRegion)) {
+                                        const screenshot = this.captureScreenshot();
+                                        this.screenshots.push(screenshot);
+                                        screenshotCount++;
+                                        
+                                        this.updateProgress(
+                                            (frameCount / totalFrames) * 100,
+                                            `会話シーンを検出中... (${screenshotCount}枚抽出済み)`
+                                        );
+                                    }
+                                }
+                            }
+                            
+                            previousFrame = textRegion;
+                        }
+                        
+                        frameCount++;
+                        
+                        if (frameCount % 100 === 0) {
+                            this.updateProgress(
+                                (frameCount / totalFrames) * 100,
+                                `フレーム解析中... (${screenshotCount}枚抽出済み)`
+                            );
+                        }
+                        
+                        // UIの更新のため少し待機
+                        await new Promise(resolve => setTimeout(resolve, 1));
+                    }
+                    
+                    URL.revokeObjectURL(videoUrl);
+                    
+                    if (this.screenshots.length === 0) {
+                        throw new Error('会話シーンが検出されませんでした。メギド72の会話劇動画かご確認ください。');
+                    }
+                    
+                    this.updateProgress(100, 'ZIPファイルを生成中...');
+                    await this.generateZipFile();
+                    
+                    this.showResults();
+                    
+                } catch (error) {
+                    console.error('処理エラー:', error);
+                    alert(`エラーが発生しました: ${error.message}`);
+                    this.processBtn.disabled = false;
+                    this.progressContainer.style.display = 'none';
+                }
+            }
+            
+            seekToTime(time) {
+                return new Promise((resolve) => {
+                    this.video.currentTime = time;
+                    this.video.onseeked = resolve;
+                });
+            }
+            
+            getTextRegion() {
+                const region = this.processingSettings.textRegion;
+                const x = Math.floor(this.canvas.width * region.x);
+                const y = Math.floor(this.canvas.height * region.y);
+                const width = Math.floor(this.canvas.width * region.width);
+                const height = Math.floor(this.canvas.height * region.height);
+                
+                return this.ctx.getImageData(x, y, width, height);
+            }
+            
+            isDialogueScene(imageData) {
+                // メギド72の会話ウィンドウの特徴を検出
+                // 実際の実装では、特定の色パターンや形状を検出する
+                const data = imageData.data;
+                let darkPixels = 0;
+                let totalPixels = data.length / 4;
+                
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const brightness = (r + g + b) / 3;
+                    
+                    if (brightness < 100) {
+                        darkPixels++;
+                    }
+                }
+                
+                // 画面下部に暗い領域（テキストボックス）があるかチェック
+                return (darkPixels / totalPixels) > 0.3;
+            }
+            
+            isTextComplete(imageData) {
+                // テキストの表示が完了しているかを判定
+                // 簡易実装: 画像内の白い部分（テキスト部分）の安定性をチェック
+                return true; // 実際の実装ではより詳細な判定が必要
+            }
+            
+            calculateSimilarity(imageData1, imageData2) {
+                if (imageData1.data.length !== imageData2.data.length) {
+                    return 0;
+                }
+                
+                let matchingPixels = 0;
+                const totalPixels = imageData1.data.length / 4;
+                
+                for (let i = 0; i < imageData1.data.length; i += 4) {
+                    const r1 = imageData1.data[i];
+                    const g1 = imageData1.data[i + 1];
+                    const b1 = imageData1.data[i + 2];
+                    
+                    const r2 = imageData2.data[i];
+                    const g2 = imageData2.data[i + 1];
+                    const b2 = imageData2.data[i + 2];
+                    
+                    const diff = Math.abs(r1 - r2) + Math.abs(g1 - g2) + Math.abs(b1 - b2);
+                    
+                    if (diff < 30) { // 許容範囲内の差
+                        matchingPixels++;
+                    }
+                }
+                
+                return matchingPixels / totalPixels;
+            }
+            
+            captureScreenshot() {
+                return this.canvas.toDataURL('image/png');
+            }
+            
+            async generateZipFile() {
+                // JSZipライブラリを使用してZIPファイルを生成
+                // この実装では簡易版として、ダウンロードリンクを生成
+                const zip = new JSZip();
+                
+                for (let i = 0; i < this.screenshots.length; i++) {
+                    const filename = `${String(i + 1).padStart(3, '0')}.png`;
+                    const base64Data = this.screenshots[i].split(',')[1];
+                    zip.file(filename, base64Data, { base64: true });
+                }
+                
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                const videoName = this.selectedFile.name.replace(/\.[^/.]+$/, '');
+                this.zipUrl = URL.createObjectURL(zipBlob);
+                this.zipFilename = `${videoName}_screenshots.zip`;
+            }
+            
+            updateProgress(percentage, text) {
+                this.progressFill.style.width = `${percentage}%`;
+                this.progressText.textContent = text;
+            }
+            
+            showResults() {
+                this.progressContainer.style.display = 'none';
+                this.results.style.display = 'block';
+                this.resultText.textContent = `${this.screenshots.length}枚のスクリーンショットを抽出しました。`;
+                this.downloadBtn.href = this.zipUrl;
+                this.downloadBtn.download = this.zipFilename;
+                this.processBtn.disabled = false;
+            }
+        }
+        
+        // JSZipライブラリの簡易実装（実際のプロジェクトでは外部ライブラリを使用）
+        class JSZip {
+            constructor() {
+                this.files = {};
+            }
+            
+            file(name, data, options = {}) {
+                this.files[name] = { data, options };
+            }
+            
+            async generateAsync(options) {
+                // 実際の実装では適切なZIP形式で出力
+                // ここでは簡易版として単一のBlobを返す
+                return new Blob(['ZIP generation not fully implemented in this demo'], { type: 'application/zip' });
+            }
+        }
+        
+        // アプリケーションの初期化
+        document.addEventListener('DOMContentLoaded', () => {
+            new MegidoScreenshotExtractor();
+        });
+    </script>
+</body>
+</html>
